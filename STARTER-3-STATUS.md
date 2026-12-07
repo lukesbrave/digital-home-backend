@@ -1,6 +1,6 @@
 # Starter 3.0 development status — 2026-10-30
 
-## 3.0.2 release candidate: the Money screen — 2026-12-07 (not published)
+## 3.0.2: the Money screen — publication authorisation 2026-12-07
 
 Luke asked for the Money screen to be put back into the starter ("Yes, add it
 back"), reversing the 2026-11-03 scope correction below, then asked for a
@@ -18,13 +18,17 @@ release to be prepared ("Prepare a release"). Branch
 - The frontend's paired candidate is branch `claude/release-3.0.2-pair` in
   `digital-home-frontend`: version files and guides only.
 
-Not merged to `main`, not tagged, no GitHub release. Published latest is still
-3.0.1. Remaining before publication, each on Luke's word: merge both pull
-requests, tag both merge commits `v3.0.2`, publish both GitHub releases with
-RELEASE-PAIR.json and SOURCE-VERIFICATION.json, then record the publication in
-Auto Agency PLANS and the Projects map. 3.0.1 also had a hosted fresh install by
-a newly hired Standard Simon before publication; that has not been repeated for
-3.0.2. Statements below that no Money screen is bundled describe 3.0.0 and 3.0.1.
+Luke approved publication on 2026-12-07 ("Publish 3.0.2"), having been told
+that the hosted fresh install by a newly hired Standard Simon, run before 3.0.1,
+was not repeated for 3.0.2, and that no real Supabase project, Stripe account or
+deployed Worker was used. Release source pairs backend/frontend 3.0.2. Verify the
+published pair at:
+- https://github.com/lukesbrave/digital-home-backend/releases/tag/v3.0.2
+- https://github.com/lukesbrave/digital-home-frontend/releases/tag/v3.0.2
+
+This authorisation publishes Starter source. It does not migrate a member
+database, deploy a member Home or update an employee's training. Statements
+below that no Money screen is bundled describe 3.0.0 and 3.0.1.
 
 ## Publication authorisation — 2026-11-04
 
