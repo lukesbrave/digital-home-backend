@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- Money page at `/crm/money`, with Money in the sidebar: products (add, put on
+  sale, hide), recent orders, invoices and client projects with their stage.
+  It uses the existing payment and fulfilment APIs. No migration, no new
+  setting and no dependency. A Home that already has its own file at that path
+  keeps it; the upgrade lists it for a by-hand comparison.
+
 ## [3.0.0]
 
 - Home discovery and a client-neutral guide, scoped employee keys, 14 MCP tools,

@@ -1,5 +1,18 @@
 # Starter 3.0 development status — 2026-10-30
 
+## Money screen restored — 2026-12-07 (branch only, not released)
+
+Luke asked for the Money screen to be put back into the starter ("Yes, add it
+back"), reversing the 2026-11-03 scope correction below. Branch
+`claude/money-screen-2026-12-07` restores `src/app/crm/money/page.tsx` exactly as
+it was before commit `58af9f7` (the same file Luke's own Home runs) and adds
+Money to the sidebar between Pipeline and Analytics. APIs, schema and payment
+processing are unchanged; no migration, setting or dependency.
+
+Not merged to `main`, not tagged, VERSION still 3.0.1. Publishing it needs
+Luke's word and a release number; the frontend starter has no matching change.
+Statements below that no Money screen is bundled describe 3.0.0 and 3.0.1.
+
 ## Publication authorisation — 2026-11-04
 
 Luke explicitly approved publishing both 3.0 releases after reviewing the
