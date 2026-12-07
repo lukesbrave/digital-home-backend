@@ -1,17 +1,30 @@
 # Starter 3.0 development status — 2026-10-30
 
-## Money screen restored — 2026-12-07 (branch only, not released)
+## 3.0.2 release candidate: the Money screen — 2026-12-07 (not published)
 
 Luke asked for the Money screen to be put back into the starter ("Yes, add it
-back"), reversing the 2026-11-03 scope correction below. Branch
-`claude/money-screen-2026-12-07` restores `src/app/crm/money/page.tsx` exactly as
-it was before commit `58af9f7` (the same file Luke's own Home runs) and adds
-Money to the sidebar between Pipeline and Analytics. APIs, schema and payment
-processing are unchanged; no migration, setting or dependency.
+back"), reversing the 2026-11-03 scope correction below, then asked for a
+release to be prepared ("Prepare a release"). Branch
+`claude/money-screen-2026-12-07`:
 
-Not merged to `main`, not tagged, VERSION still 3.0.1. Publishing it needs
-Luke's word and a release number; the frontend starter has no matching change.
-Statements below that no Money screen is bundled describe 3.0.0 and 3.0.1.
+- `6c71df7` restores `src/app/crm/money/page.tsx` exactly as it was before commit
+  `58af9f7` (the same file Luke's own Home runs) and adds Money to the sidebar
+  between Pipeline and Analytics. APIs, schema and payment processing are
+  unchanged; no migration, setting or dependency.
+- The release commit after it sets VERSION 3.0.2, RELEASE-PAIR.json (backend
+  application baseline `6c71df7`, frontend baseline unchanged, same 19 migration
+  hashes), RELEASE-3.0.2.md and the pinned tags in the guides. 3.1 stays reserved
+  for the scope in the family plan.
+- The frontend's paired candidate is branch `claude/release-3.0.2-pair` in
+  `digital-home-frontend`: version files and guides only.
+
+Not merged to `main`, not tagged, no GitHub release. Published latest is still
+3.0.1. Remaining before publication, each on Luke's word: merge both pull
+requests, tag both merge commits `v3.0.2`, publish both GitHub releases with
+RELEASE-PAIR.json and SOURCE-VERIFICATION.json, then record the publication in
+Auto Agency PLANS and the Projects map. 3.0.1 also had a hosted fresh install by
+a newly hired Standard Simon before publication; that has not been repeated for
+3.0.2. Statements below that no Money screen is bundled describe 3.0.0 and 3.0.1.
 
 ## Publication authorisation — 2026-11-04
 

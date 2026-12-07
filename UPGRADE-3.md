@@ -1,6 +1,6 @@
 # Upgrade an existing Home with your current Simon
 
-Use only with the paired published 3.0.1 releases. A development branch is not “latest”.
+Use only with the paired published 3.0.2 releases. A development branch is not “latest”.
 After release, the owner gives their existing Simon the immutable release URL for
 this guide and the approved tag. No employee rehire, instruction replacement or
 training installation is needed to read and follow it. This is a task runbook,
@@ -115,7 +115,7 @@ baseline, the native-runtime blocker and the remaining model-behaviour proof.
 ## Optional payment interfaces
 
 Releases 3.0.0 and 3.0.1 provide payment and fulfilment APIs without a default
-Money page. Later releases add one at `src/app/crm/money/page.tsx` with a Money
+Money page. Release 3.0.2 adds one at `src/app/crm/money/page.tsx` with a Money
 item in `src/components/sidebar.tsx`. Preserve any existing member Money page,
 navigation, records and integrations. Where the member already has a file at
 that path, the upgrade lists it as "new in the target, but this Home already has

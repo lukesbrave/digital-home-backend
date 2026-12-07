@@ -1,12 +1,19 @@
 # Changelog
 
-## [Unreleased]
+## [3.0.2]
 
 - Money page at `/crm/money`, with Money in the sidebar: products (add, put on
   sale, hide), recent orders, invoices and client projects with their stage.
   It uses the existing payment and fulfilment APIs. No migration, no new
   setting and no dependency. A Home that already has its own file at that path
   keeps it; the upgrade lists it for a by-hand comparison.
+- Pair this backend with frontend 3.0.2, whose application is unchanged from
+  3.0.1. See RELEASE-3.0.2.md.
+
+## [3.0.1]
+
+- Fresh setup records and verifies all 19 paired migration files and checksums
+  before handover. No application or schema change. See RELEASE-3.0.1.md.
 
 ## [3.0.0]
 

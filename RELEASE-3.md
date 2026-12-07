@@ -1,15 +1,17 @@
-# Digital Home Starter 3.0.1 — backend
+# Digital Home Starter 3.0.2 — backend
 
 Use this guide with the paired published GitHub releases for backend and frontend
-`v3.0.1`. A development branch alone does not establish release availability.
+`v3.0.2`. A development branch alone does not establish release availability.
 RELEASE-PAIR.json contains the paired versions, application baselines and exact
 migration hashes. VERSION is the public
 Starter version; package.json's internal application package version is separate.
 
 The backend adds Home discovery, scoped keys, 14 MCP tools, approval capabilities,
 events, Analytics, payment/fulfilment APIs and preservation/recovery tools.
-The frontend supplies matching schema types and event provenance. There are no
-bundled Money or Approvals screens. Planning/project/deliverable capabilities remain available
+The frontend supplies matching schema types and event provenance. From 3.0.2 the
+Money page at `/crm/money` shows products, orders, invoices and client projects
+(see [RELEASE-3.0.2.md](RELEASE-3.0.2.md)); there is no bundled Approvals screen.
+Planning/project/deliverable capabilities remain available
 to agents and custom interfaces. Payouts are records, not automated transfers.
 
 ## New Home

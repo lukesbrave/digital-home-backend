@@ -3,9 +3,9 @@
   "status": "paired inventory; availability is established by published GitHub releases",
   "backend": {
     "repository": "lukesbrave/digital-home-backend",
-    "version": "3.0.1",
-    "previous_public_version": "3.0.0",
-    "application_baseline_commit": "98427fe3c7c2d91ce15614947f7f71b23a05f0f0",
+    "version": "3.0.2",
+    "previous_public_version": "3.0.1",
+    "application_baseline_commit": "6c71df757fab70c016040b817026eda5db70c13f",
     "migrations": [
       {
         "name": "001_backend_core.sql",
@@ -40,12 +40,12 @@
         "sha256": "6fbc49a64a6eb1285a5150dedfd788ada87d3fd5d34b31119ec25932f20b57b6"
       }
     ],
-    "previous_application_baseline_commit": "8e7008c"
+    "previous_application_baseline_commit": "98427fe3c7c2d91ce15614947f7f71b23a05f0f0"
   },
   "frontend": {
     "repository": "lukesbrave/digital-home-frontend",
-    "version": "3.0.1",
-    "previous_public_version": "3.0.0",
+    "version": "3.0.2",
+    "previous_public_version": "3.0.1",
     "application_baseline_commit": "a052c37",
     "migrations": [
       {
