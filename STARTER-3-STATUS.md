@@ -1,5 +1,35 @@
 # Starter 3.0 development status — 2026-10-30
 
+## 3.0.2: the Money screen — publication authorisation 2026-12-07
+
+Luke asked for the Money screen to be put back into the starter ("Yes, add it
+back"), reversing the 2026-11-03 scope correction below, then asked for a
+release to be prepared ("Prepare a release"). Branch
+`claude/money-screen-2026-12-07`:
+
+- `6c71df7` restores `src/app/crm/money/page.tsx` exactly as it was before commit
+  `58af9f7` (the same file Luke's own Home runs) and adds Money to the sidebar
+  between Pipeline and Analytics. APIs, schema and payment processing are
+  unchanged; no migration, setting or dependency.
+- The release commit after it sets VERSION 3.0.2, RELEASE-PAIR.json (backend
+  application baseline `6c71df7`, frontend baseline unchanged, same 19 migration
+  hashes), RELEASE-3.0.2.md and the pinned tags in the guides. 3.1 stays reserved
+  for the scope in the family plan.
+- The frontend's paired candidate is branch `claude/release-3.0.2-pair` in
+  `digital-home-frontend`: version files and guides only.
+
+Luke approved publication on 2026-12-07 ("Publish 3.0.2"), having been told
+that the hosted fresh install by a newly hired Standard Simon, run before 3.0.1,
+was not repeated for 3.0.2, and that no real Supabase project, Stripe account or
+deployed Worker was used. Release source pairs backend/frontend 3.0.2. Verify the
+published pair at:
+- https://github.com/lukesbrave/digital-home-backend/releases/tag/v3.0.2
+- https://github.com/lukesbrave/digital-home-frontend/releases/tag/v3.0.2
+
+This authorisation publishes Starter source. It does not migrate a member
+database, deploy a member Home or update an employee's training. Statements
+below that no Money screen is bundled describe 3.0.0 and 3.0.1.
+
 ## Publication authorisation — 2026-11-04
 
 Luke explicitly approved publishing both 3.0 releases after reviewing the
