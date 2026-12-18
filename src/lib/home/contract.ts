@@ -28,6 +28,7 @@ export const HOME_GUIDE={
   {method:'GET',path:'/api/settings/modules',scope:'owner session only',purpose:'Optional connection status; configuration presence is not a successful connection test.',approval:'none'},
   {method:'GET',scope:'settings:read',path:'/api/home',purpose:'Installed version, capabilities and actual migration history.',approval:'none'},
   {method:'GET',scope:'settings:read',path:'/api/home/guide',purpose:'This candidate’s agent route guide.',approval:'none'},
+  {method:'GET',scope:'settings:read',path:'/api/home/update',purpose:'Whether a newer starter release is published than the installed version, with its notes link. Read-only; upgrading still follows UPGRADE.md and needs the owner.',approval:'none'},
   {method:'GET',scope:'leads:read',path:'/api/crm/analytics',purpose:'Recorded website/page events; days=0|7|30|90 and optional page, source, device.',approval:'none'},
   {method:'GET',scope:'leads:read',path:'/api/crm/funnel',purpose:'Existing funnel report; optional funnel and days.',approval:'none'},
   {method:'GET',path:'/api/events',scope:'events:read',purpose:'Settled activity feed; since cursor, action prefix, lead_id and limit.',approval:'none'},
