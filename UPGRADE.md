@@ -3,11 +3,36 @@
 ## Starter 3.0
 
 Verify the paired published GitHub releases before selecting this target. Pair
-backend `v3.0.2` with frontend `v3.0.2`, and use the
+backend `v3.1.0` with frontend `v3.1.0`, and use the
 [existing-Simon guide](UPGRADE-3.md) from that exact backend tag. VERSION alone
 in a development branch does not establish publication. The preceding published
 baselines are backend 2.9.0 / frontend 2.5.4. Existing employee instructions and
 training stay intact.
+
+### Homes already running 3.0.2
+
+3.1.0 adds email campaigns and audiences, fixed-time email steps, the send
+guard and preflight, email link tags and reports, Instagram collab posts, reel
+covers, video slides in carousels, and social calendar access for scoped keys.
+See [RELEASE-3.1.0.md](RELEASE-3.1.0.md) for the full list and what could clash.
+
+- Two additive backend migrations: `009_crm_audiences.sql` (one new table) and
+  `010_social_post_collaborators.sql` (one new column, empty by default). The
+  scripted procedure below applies and records them. Nothing existing is
+  altered or dropped.
+- New files are checked out where the Home has no file at that path. Files the
+  member changed are listed for a by-hand merge and never replaced. The ones
+  most likely to have been customised: `src/components/sidebar.tsx`,
+  `src/app/crm/workflows/page.tsx`, `src/app/crm/workflows/[id]/page.tsx`,
+  `src/app/social/page.tsx`, `src/lib/crm/engine.ts`, `src/lib/crm/email.ts`
+  and `src/types/database.ts`.
+- One behaviour change applies without any setting: links to the Home's own
+  site in CRM emails gain `utm_source=crm&utm_medium=email&utm_campaign=…`
+  unless they already carry a `utm_` parameter. Existing workflows otherwise
+  send exactly as before; the send guard only acts on campaigns and on steps
+  that set `once_per_lead` or `min_gap_minutes`.
+- The frontend's 3.1.0 updates `src/types/database.ts` to match, plus version
+  files and guides. No website code or frontend migration.
 
 ### Homes already running 3.0.1
 
@@ -24,23 +49,23 @@ of their sidebar. The frontend's 3.0.2 changes version files and guides only.
 
 3.0.1 added no schema migration or required application deployment. Review
 and adopt the corrected history tools on an isolated branch, preserving local
-changes. Run status with the paired frontend path. If all 19 exact files are
+changes. Run status with the paired frontend path. If all 19 exact files of that release are
 recorded, checksums match and markers exist, no database write is needed. If SQL
 was applied but history is missing, inspect each result and actual schema first,
 then use the existing status/seed procedure below. The corrected reader checks
 the enabled payment receipt trigger too. Do not replay starter SQL or use the
 fresh-install helper to adopt a customised Home.
 
-### Upgrade to 3.0.2 after publication
+### Upgrade to 3.1.0 after publication
 
 1. Confirm both published tags and read [RELEASE-3.md](RELEASE-3.md). Snapshot
    both customised repositories, the actual database/account/configuration and
    all media, and prove an isolated restore using [RECOVERY-3.md](RECOVERY-3.md).
 2. Capture customisations in both repositories before adopting the target tools.
-   Prepare the backend with the scripted procedure below, target `v3.0.2`;
+   Prepare the backend with the scripted procedure below, target `v3.1.0`;
    merge the paired frontend using its own `UPGRADE.md`. Do not copy over its site.
 3. A backend already at 2.9.0 retains migrations 001–003 unchanged and applies
-   pending 004–008 through the migration/history tools. An older supported Home
+   pending 004–010 through the migration/history tools. An older supported Home
    also needs any pending earlier files, including 003. Inspect history/schema;
    do not replay applied SQL or renumber member migrations to make a check pass.
 4. Preserve the member's shell, custom Money interfaces, domains, bindings,
@@ -55,8 +80,8 @@ fresh-install helper to adopt a customised Home.
 Run this from the member's own backend with their existing coding agent.
 After publication, use the immutable guide for the approved tag:
 
-> Read https://raw.githubusercontent.com/lukesbrave/digital-home-backend/v3.0.2/UPGRADE-3.md
-> and prepare the paired 3.0.2 upgrade. Preserve my customisations, prove recovery,
+> Read https://raw.githubusercontent.com/lukesbrave/digital-home-backend/v3.1.0/UPGRADE-3.md
+> and prepare the paired 3.1.0 upgrade. Preserve my customisations, prove recovery,
 > and show me the tested changes before deploying.
 
 ---
@@ -64,7 +89,7 @@ After publication, use the immutable guide for the approved tag:
 ## Scripted upgrades (3.0.0 and later)
 
 The first scripted release was 3.0.0. For this release use only after paired
-3.0.2 publication, with `v3.0.2` wherever this section says `<target tag>`. The older procedures
+3.1.0 publication, with `v3.1.0` wherever this section says `<target tag>`. The older procedures
 below are historical catch-up instructions, not the completion point for 3.0.
 
 **Each upgrade runs the Home's current copy of the tools,** so the first step

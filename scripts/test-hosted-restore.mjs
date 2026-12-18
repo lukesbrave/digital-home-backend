@@ -79,7 +79,7 @@ const { data: history, error: he } = await target
   .order("repo")
   .order("name");
 assert.ifError(he);
-assert.equal(history.length, 19);
+assert.equal(history.length, 21);
 const { data: actions, error: ae } = await target
   .from("agent_actions")
   .select("status,result");
