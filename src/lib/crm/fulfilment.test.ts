@@ -39,10 +39,13 @@ const settings: CrmSettings = {
   capture_key: null, funnel_secret: null,
 };
 const activity = { logActivity: async () => {} };
+const emailLinks = moduleUnderTest<typeof import("./email-links.ts")>("./email-links.ts", {});
 const email = moduleUnderTest<typeof import("./email.ts")>("./email.ts", {
-  "./merge": merge, "./activity": activity, "./settings": { getCrmSettings: async () => settings },
+  "./merge": merge, "./email-links": emailLinks, "./activity": activity, "./settings": { getCrmSettings: async () => settings },
   "./markdown": { renderEmailHtml: ({ bodyMd }: { bodyMd: string }) => bodyMd },
 });
+const stepTiming = moduleUnderTest<typeof import("./step-timing.ts")>("./step-timing.ts", {});
+const sendGuard = moduleUnderTest<typeof import("./send-guard.ts")>("./send-guard.ts", { "./step-timing.ts": stepTiming });
 const engine = moduleUnderTest<typeof import("./engine.ts") & {
   executeStep: (db: AdminClient, step: WorkflowStep, lead: Lead, workflow: Workflow, enrollment: Enrollment,
     index: number, settings: CrmSettings, summary: TickSummary) => Promise<{ advance: boolean; deferUntil?: Date }>;
@@ -51,6 +54,7 @@ const engine = moduleUnderTest<typeof import("./engine.ts") & {
   "./email": email, "./settings": {}, "./merge": merge, "./scoring": {}, "./alerts": {}, "./abtest": {},
   "./retention": { SKOOL_TAGS: [] }, "./bookings": {}, "./health": {}, "./pagination": {},
   "./types": { parseSteps: (steps: unknown) => steps },
+  "./step-timing": stepTiming, "./send-guard": sendGuard,
 }, "\nexport { executeStep };\n");
 
 function fixture() {

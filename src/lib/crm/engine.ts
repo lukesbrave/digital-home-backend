@@ -22,6 +22,8 @@ import type {
 } from "./types";
 import { parseSteps } from "./types";
 import type { Json } from "@/types/database";
+import { ALREADY_SENT_STATUSES, isTemplateId, sendExpired, waitRelease } from "./step-timing";
+import { alreadyReceived, identityOf, latestSend, minGapMinutes, spacingRelease, type PriorSend } from "./send-guard";
 
 const MAX_STEPS_PER_TICK = 25; // per enrollment — guards against runaway loops
 const MAX_ATTEMPTS = 5;
@@ -35,6 +37,9 @@ export interface TickSummary {
   completed: number;
   emails_sent: number;
   emails_simulated: number;
+  emails_skipped_expired: number; // send_before had passed (step-timing.ts)
+  emails_skipped_duplicate: number; // once_per_lead/campaign: this lead already had it (send-guard.ts)
+  emails_deferred_gap: number; // held so it lands at least min_gap_minutes after the lead's last email
   emails_suppressed: number;
   emails_deferred_budget: number;
   emails_deferred_quota: number; // provider refused on volume; parked until the next UTC day
@@ -104,7 +109,10 @@ export async function enrollLead(
   workflow: Workflow,
   lead: Lead,
   source: string,
-  context: Record<string, unknown> = {}
+  context: Record<string, unknown> = {},
+  // When the first step may run. A scheduled campaign passes its send time so
+  // no tick can pick the enrollment up early; everything else starts now.
+  runAt: Date = new Date()
 ): Promise<{ enrolled: boolean; reason?: string }> {
   const { data: existing } = await supabase
     .from("workflow_enrollments")
@@ -124,7 +132,7 @@ export async function enrollLead(
     lead_id: lead.id,
     status: "active",
     current_step: 0,
-    next_run_at: new Date().toISOString(),
+    next_run_at: runAt.toISOString(),
     context: { ...context, source } as Json,
   });
   if (error) return { enrolled: false, reason: error.message };
@@ -323,14 +331,80 @@ async function executeStep(
 
   switch (step.type) {
     case "wait": {
-      const ms =
-        Number(cfg.days || 0) * 86_400_000 +
-        Number(cfg.hours || 0) * 3_600_000 +
-        Number(cfg.minutes || 0) * 60_000;
-      return { advance: true, deferUntil: new Date(Date.now() + Math.max(ms, 60_000)) };
+      // A fixed `until` (event sequences) or days/hours/minutes; a fixed time
+      // already in the past carries straight on (step-timing.ts).
+      const release = waitRelease(cfg, new Date());
+      return release ? { advance: true, deferUntil: release } : { advance: true };
     }
 
     case "send_email": {
+      // Calendar-bound emails ("1 hour to go") are skipped, not sent late.
+      if (sendExpired(cfg, new Date())) {
+        summary.emails_skipped_expired++;
+        await logActivity(supabase, {
+          lead_id: lead.id,
+          activity_type: "workflow_step_skipped",
+          title: `Skipped email step ${stepIndex + 1}: its send-by time had passed`,
+          data: { workflow_id: workflow.id, step: stepIndex + 1, send_before: cfg.send_before as Json },
+        });
+        return { advance: true };
+      }
+      // Duplicate and spacing guard (send-guard.ts). Sequences (once_per_lead)
+      // and campaigns never send a person an email they already have — same
+      // template OR same subject, so a copy of a template is caught too — and
+      // never land within min_gap_minutes of that person's last email.
+      const isCampaign = Boolean((workflow.trigger_config as Record<string, unknown> | null)?.campaign);
+      const guardExempt = (settings.send_budget.exempt_workflow_ids || []).includes(workflow.id);
+      const dedupe = Boolean(cfg.once_per_lead) || isCampaign;
+      const gapMinutes = guardExempt ? 0 : minGapMinutes(cfg, isCampaign);
+      if (dedupe || gapMinutes > 0) {
+        if (cfg.once_per_lead && !isTemplateId(cfg.template_id)) throw new Error("send_email: once_per_lead needs a saved template");
+        const { data: history, error: historyError } = await supabase
+          .from("email_sends")
+          .select("subject, email_template_id, template_id, sent_at, created_at")
+          .eq("lead_id", lead.id)
+          .in("status", [...ALREADY_SENT_STATUSES])
+          .order("created_at", { ascending: false })
+          .limit(500);
+        // Unknown is not "not sent": retry rather than risk a double.
+        if (historyError) throw new Error(`send_email: could not check earlier sends: ${historyError.message}`);
+        const prior: PriorSend[] = (history || []).map((h) => ({
+          at: String(h.sent_at || h.created_at),
+          subject: h.subject,
+          template_id: h.email_template_id || h.template_id || null,
+        }));
+        if (dedupe) {
+          let subjects: (string | null)[] = [typeof cfg.subject === "string" ? cfg.subject : null];
+          if (isTemplateId(cfg.template_id)) {
+            const { data: t, error: tErr } = await supabase
+              .from("email_templates")
+              .select("subject, subject_b")
+              .eq("id", String(cfg.template_id))
+              .maybeSingle();
+            if (tErr) throw new Error(`send_email: could not read template: ${tErr.message}`);
+            if (t) subjects = [t.subject, (t as { subject_b?: string | null }).subject_b ?? null];
+          }
+          const identity = identityOf(isTemplateId(cfg.template_id) ? String(cfg.template_id) : null, subjects);
+          if (alreadyReceived(identity, prior)) {
+            summary.emails_skipped_duplicate++;
+            await logActivity(supabase, {
+              lead_id: lead.id,
+              activity_type: "workflow_step_skipped",
+              title: `Skipped email step ${stepIndex + 1}: already sent this email`,
+              data: { workflow_id: workflow.id, step: stepIndex + 1, template_id: (cfg.template_id as Json) ?? null },
+            });
+            return { advance: true };
+          }
+        }
+        const holdUntil = spacingRelease(latestSend(prior), gapMinutes, new Date());
+        if (holdUntil) {
+          // Deferred without advancing: when it comes round again the send_before
+          // check above runs first, so a held catch-up email is skipped, not late.
+          summary.emails_deferred_gap++;
+          return { advance: false, deferUntil: holdUntil };
+        }
+      }
+
       // Respect the send window: defer without advancing, retry at window open
       const deferTo = nextAllowedSendTime(settings.send_window, new Date());
       if (deferTo) return { advance: false, deferUntil: deferTo };
@@ -749,6 +823,9 @@ export async function runEngineTick(supabase: AdminClient, limit = 100): Promise
     completed: 0,
     emails_sent: 0,
     emails_simulated: 0,
+    emails_skipped_expired: 0,
+    emails_skipped_duplicate: 0,
+    emails_deferred_gap: 0,
     emails_suppressed: 0,
     emails_deferred_budget: 0,
     emails_deferred_quota: 0,

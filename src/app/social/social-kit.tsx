@@ -57,6 +57,39 @@ export interface MediaRow {
   url: string;
 }
 
+/** One carousel slide: a muted looping video for video slides, an image otherwise. */
+export function SlideMedia({
+  url,
+  kind,
+  className,
+  alt = '',
+  controls = false,
+}: {
+  url: string;
+  kind?: 'image' | 'video';
+  className?: string;
+  alt?: string;
+  controls?: boolean;
+}) {
+  if (kind === 'video') {
+    return (
+      <video
+        src={url}
+        className={className}
+        muted={!controls}
+        autoPlay={!controls}
+        loop
+        playsInline
+        controls={controls}
+        preload="metadata"
+        aria-label={alt || undefined}
+      />
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={alt} className={className} />;
+}
+
 export interface PostRow {
   id: string;
   title: string | null;
@@ -69,6 +102,8 @@ export interface PostRow {
   published_at: string | null;
   error: string | null;
   created_at: string;
+  /** Instagram usernames invited as collaborators (collab post). */
+  collaborators?: string[];
   targets: TargetRow[];
   media: MediaRow[];
 }

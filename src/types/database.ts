@@ -595,6 +595,39 @@ export type Database = {
           },
         ]
       }
+      crm_audiences: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          last_count: number | null
+          last_counted_at: string | null
+          name: string
+          rules: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          last_count?: number | null
+          last_counted_at?: string | null
+          name: string
+          rules?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          last_count?: number | null
+          last_counted_at?: string | null
+          name?: string
+          rules?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       crm_custom_fields: {
         Row: {
           created_at: string | null
@@ -2328,6 +2361,7 @@ export type Database = {
       social_posts: {
         Row: {
           caption: string
+          collaborators: string[]
           created_at: string
           created_by: string
           error: string | null
@@ -2344,6 +2378,7 @@ export type Database = {
         }
         Insert: {
           caption?: string
+          collaborators?: string[]
           created_at?: string
           created_by?: string
           error?: string | null
@@ -2360,6 +2395,7 @@ export type Database = {
         }
         Update: {
           caption?: string
+          collaborators?: string[]
           created_at?: string
           created_by?: string
           error?: string | null

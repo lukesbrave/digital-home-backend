@@ -461,17 +461,44 @@ export default function WorkflowEditorPage({ params }: { params: Promise<{ id: s
 
 // ── Step row ─────────────────────────────────────────────────────────────────
 
+/** A fixed time as the owner reads it: their local time, with the zone. */
+function fmtWhen(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'invalid date';
+  return d.toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+}
+
+/** ISO ⇄ the value a datetime-local input wants (the browser's local time). */
+function toLocalInput(iso: unknown): string {
+  if (typeof iso !== 'string' || !iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fromLocalInput(v: string): string | null {
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
 function stepSummary(step: Step, templates: Template[], stages: Stage[]): string {
   const c = step.config || {};
   switch (step.type) {
     case 'send_email': {
+      const extras = [
+        c.once_per_lead ? 'once per person' : '',
+        c.send_before ? `skipped after ${fmtWhen(String(c.send_before))}` : '',
+      ].filter(Boolean);
+      const tail = extras.length ? ` · ${extras.join(' · ')}` : '';
       if (c.template_id) {
         const t = templates.find((x) => x.id === c.template_id);
-        return t ? `"${t.subject}"` : 'Template missing!';
+        return t ? `"${t.subject}"${tail}` : 'Template missing!';
       }
-      return c.subject ? `"${c.subject}" (inline)` : 'Not configured';
+      return c.subject ? `"${c.subject}" (inline)${tail}` : 'Not configured';
     }
     case 'wait': {
+      if (c.until) return `until ${fmtWhen(String(c.until))}`;
       const parts = [];
       if (Number(c.days)) parts.push(`${c.days}d`);
       if (Number(c.hours)) parts.push(`${c.hours}h`);
@@ -559,9 +586,39 @@ function StepRow({
       {expanded && (
         <div className="border-t border-minimal-border p-4">
           {step.type === 'send_email' && (
-            <EmailStepEditor step={step} templates={templates} setCfg={setCfg} onTemplateSaved={onTemplateSaved} onNotify={onNotify} />
+            <>
+              <EmailStepEditor step={step} templates={templates} setCfg={setCfg} onTemplateSaved={onTemplateSaved} onNotify={onNotify} />
+              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-minimal-border pt-4">
+                <Field label="Skip if not sent by (optional)" hint="Someone who reaches this step after this time skips it, e.g. a “1 hour to go” email.">
+                  <TextInput
+                    type="datetime-local"
+                    value={toLocalInput(step.config.send_before)}
+                    onChange={(e) => setCfg({ send_before: fromLocalInput(e.target.value) })}
+                  />
+                </Field>
+                <Field label="Once per person" hint="Skip anyone who has already been sent this template, by any workflow or campaign.">
+                  <label className="flex items-center gap-2 text-sm text-white">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(step.config.once_per_lead)}
+                      disabled={!step.config.template_id}
+                      onChange={(e) => setCfg({ once_per_lead: e.target.checked })}
+                    />
+                    {step.config.template_id ? 'Never send this twice to the same person' : 'Save the email as a template first'}
+                  </label>
+                </Field>
+              </div>
+            </>
           )}
           {step.type === 'wait' && (
+            <div className="space-y-3">
+            <Field label="Until a set time (optional)" hint="For event sequences: everyone waits until this moment. If it has already passed when someone gets here, they carry straight on. Overrides days/hours/minutes.">
+              <TextInput
+                type="datetime-local"
+                value={toLocalInput(step.config.until)}
+                onChange={(e) => setCfg({ until: fromLocalInput(e.target.value) })}
+              />
+            </Field>
             <div className="grid grid-cols-3 gap-3 max-w-sm">
               {(['days', 'hours', 'minutes'] as const).map((unit) => (
                 <Field key={unit} label={unit}>
@@ -573,6 +630,7 @@ function StepRow({
                   />
                 </Field>
               ))}
+            </div>
             </div>
           )}
           {(step.type === 'add_tag' || step.type === 'remove_tag') && (

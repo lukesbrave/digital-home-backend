@@ -79,6 +79,17 @@ separately requested. For a fresh social opt-out no SOCIAL_MEDIA binding is need
   multi-photo feed post (synchronous — publishes in a single step). Media
   supplied as bare URLs skips normalization, so those must already be JPEG
   and in range.
+- **Reel covers, collab posts and video slides (3.1.0)** — a video post's
+  `thumbnail_url` (a public HTTPS image) is sent to Instagram as the reel's
+  cover. `collaborators` holds up to 3 Instagram usernames invited as
+  collaborators on a reel, photo or carousel; each accepts the invite in their
+  Instagram app, and Facebook and YouTube ignore the list (needs migration
+  `010_social_post_collaborators.sql`). An Instagram carousel can mix video
+  slides with images. All three are in the composer at `/social`.
+- **Publishing employee** — a scoped key with `content:read` reads accounts
+  and posts; `social:write` drafts, edits, uploads media and schedules.
+  Publishing now, deleting a post and connecting accounts stay with the owner
+  session or the master key. See AGENT-KEYS.md and `/api/home/guide`.
 - **Metrics** — every tick appends fresh snapshots (`social_metrics`) for
   targets published in the last 30 days whose numbers are older than 6 h.
   The Performance tab rolls them up; history is kept for trend charts later.

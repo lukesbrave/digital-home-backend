@@ -231,7 +231,10 @@ export function Sidebar() {
           const isActive =
             item.href === '/crm'
               ? pathname === '/crm'
-              : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              : pathname === item.href ||
+                pathname?.startsWith(`${item.href}/`) ||
+                // The campaign builder is part of the Email room.
+                (item.href === '/crm/workflows' && pathname?.startsWith('/crm/campaigns'));
 
           return (
             <Link

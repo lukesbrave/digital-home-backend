@@ -1,6 +1,8 @@
 /**
  * GET    /api/crm/workflows/[id] — workflow + enrollment breakdown
- * PATCH  /api/crm/workflows/[id] — update steps/trigger/status/name
+ * PATCH  /api/crm/workflows/[id] — update steps/trigger/status/name. Moving a
+ *        fixed-time wait also moves the people already parked behind it
+ *        (response: `rescheduled`).
  * DELETE /api/crm/workflows/[id] — archive + exit active enrollments
  */
 import { NextRequest, NextResponse } from "next/server";
@@ -8,6 +10,8 @@ import { authenticateSessionOrApiKey, unauthorizedResponse } from "@/lib/api/aut
 import { createAdminClient } from "@/lib/supabase/server";
 import { parseSteps, WORKFLOW_STEP_TYPES } from "@/lib/crm/types";
 import type { WorkflowStep } from "@/lib/crm/types";
+import { movedWaits, timingProblem } from "@/lib/crm/step-timing";
+import { guardProblem } from "@/lib/crm/send-guard";
 import type { Json } from "@/types/database";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -74,9 +78,13 @@ function validateSteps(steps: WorkflowStep[]): string | null {
     if (s.type === "send_email" && !cfg.template_id && !(cfg.subject && cfg.body_md)) {
       return `Step ${i + 1}: send_email needs a template_id or inline subject + body_md`;
     }
-    if (s.type === "wait" && !Number(cfg.days) && !Number(cfg.hours) && !Number(cfg.minutes)) {
-      return `Step ${i + 1}: wait needs days, hours or minutes`;
+    if (s.type === "wait" && !cfg.until && !Number(cfg.days) && !Number(cfg.hours) && !Number(cfg.minutes)) {
+      return `Step ${i + 1}: wait needs a date and time, or days, hours or minutes`;
     }
+    const timing = timingProblem(s.type, cfg);
+    if (timing) return `Step ${i + 1}: ${timing}`;
+    const guard = guardProblem(s.type, cfg);
+    if (guard) return `Step ${i + 1}: ${guard}`;
     if ((s.type === "add_tag" || s.type === "remove_tag") && !cfg.tag) {
       return `Step ${i + 1}: ${s.type} needs a tag`;
     }
@@ -139,7 +147,41 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     .select("*")
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ workflow: updated });
+
+  // A fixed-time wait stamps each person's own run time as they pass it, so
+  // changing the wait afterwards would leave everyone already parked behind it
+  // on the old time. Move them too. They are still in front of the next step,
+  // and that step's own checks (send_before, repeats, spacing, send window) run
+  // when they come round, so this can only change WHEN it is attempted.
+  const rescheduled: { step: number; run_at: string; enrollments: number }[] = [];
+  if ("steps" in updates) {
+    for (const move of movedWaits(parseSteps(workflow.steps), parseSteps(updates.steps), new Date())) {
+      const { data: movedRows, error: moveError } = await supabase
+        .from("workflow_enrollments")
+        .update({ next_run_at: move.runAt.toISOString() })
+        .eq("workflow_id", id)
+        .eq("status", "active")
+        .eq("current_step", move.parkedStep)
+        .select("id");
+      if (moveError) {
+        return NextResponse.json(
+          {
+            error: `Steps were saved, but the people already waiting at step ${move.parkedStep + 1} could not be moved: ${moveError.message}`,
+            workflow: updated,
+            rescheduled,
+          },
+          { status: 500 }
+        );
+      }
+      rescheduled.push({
+        step: move.parkedStep + 1,
+        run_at: move.runAt.toISOString(),
+        enrollments: movedRows?.length || 0,
+      });
+    }
+  }
+
+  return NextResponse.json({ workflow: updated, rescheduled });
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

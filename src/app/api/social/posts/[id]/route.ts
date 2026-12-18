@@ -12,6 +12,8 @@ import {
   CAROUSEL_MAX_SLIDES,
   CAROUSEL_MIN_SLIDES,
   CAROUSEL_PLATFORMS,
+  parseCollaborators,
+  parseCoverUrl,
 } from "@/lib/social/types";
 import { deleteMediaObjects } from "@/lib/social/upload";
 
@@ -89,8 +91,22 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     video_path?: string;
     video_url?: string;
     media?: Array<{ url: string; path?: string | null; kind?: "image" | "video" }>;
+    /** Instagram usernames invited as collaborators (collab post), max 3. */
+    collaborators?: string[] | string | null;
+    /** Reel cover image (public https URL) sent to Instagram as cover_url; null clears it. */
+    thumbnail_url?: string | null;
   } | null;
   if (!body) return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+
+  const collaborators =
+    body.collaborators !== undefined ? parseCollaborators(body.collaborators) : null;
+  if (collaborators && !collaborators.ok) {
+    return NextResponse.json({ error: collaborators.error }, { status: 400 });
+  }
+  const cover = body.thumbnail_url !== undefined ? parseCoverUrl(body.thumbnail_url) : null;
+  if (cover && !cover.ok) {
+    return NextResponse.json({ error: cover.error }, { status: 400 });
+  }
 
   const supabase = createAdminClient();
   const { data: post } = await supabase.from("social_posts").select("*").eq("id", id).single();
@@ -108,6 +124,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   if (body.scheduled_at !== undefined) update.scheduled_at = body.scheduled_at;
   if (body.video_path !== undefined) update.video_path = body.video_path;
   if (body.video_url !== undefined) update.video_url = body.video_url;
+  if (collaborators?.ok) update.collaborators = collaborators.value;
+  if (cover?.ok) update.thumbnail_url = cover.value;
   if (body.status && ["draft", "scheduled", "canceled"].includes(body.status)) {
     update.status = body.status;
     if (body.status === "scheduled") update.error = null;
