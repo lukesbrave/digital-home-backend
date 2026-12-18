@@ -4,7 +4,7 @@
  */
 import {hasScope, type Scope} from './agent-key-scopes.ts';
 export const SCOPED_ROUTES: readonly {method:string; path:RegExp; scopes:readonly Scope[]}[] = [
- {method:'GET',path:/^\/api\/home(?:\/guide)?$/,scopes:['settings:read']},
+ {method:'GET',path:/^\/api\/home(?:\/guide|\/update)?$/,scopes:['settings:read']},
  {method:'GET',path:/^\/api\/events(?:\/stats)?$/,scopes:['events:read']},
  {method:'GET',path:/^\/api\/crm\/(?:analytics|funnel)$/,scopes:['leads:read']},
  {method:'GET',path:/^\/api\/crm\/(?:products|orders|invoices|engagements)$/,scopes:['money:read']},

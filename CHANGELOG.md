@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+- "Update available" notice. The dashboard sidebar shows a small card when a
+  newer starter release is published than the version the Home was built
+  from, with a link to the release notes and a ready-made request the owner
+  can paste to their agent. The Home asks GitHub's public release page which
+  release is latest; it sends no key and nothing about the owner or the Home,
+  and never downloads or installs anything. Upgrading still follows
+  UPGRADE.md. Agents with `settings:read` can read the same answer at
+  `GET /api/home/update`. Set `HOME_UPDATE_CHECK=off` to switch the check off.
+  No migration and no dependency. The notice is four lines in
+  `src/components/sidebar.tsx`; a Home that changed its sidebar gets that file
+  listed for a by-hand merge, and everything else arrives as new files.
+
 ## [3.0.2]
 
 - Money page at `/crm/money`, with Money in the sidebar: products (add, put on
