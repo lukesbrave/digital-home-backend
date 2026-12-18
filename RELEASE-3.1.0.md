@@ -41,12 +41,25 @@ before selecting them; a preparation branch is not a release. The immutable
   post, the worker tick, connecting accounts, campaigns, launches and workflow
   edits are not granted to minted keys. `/api/home/guide` lists every new route.
 
+**Update notice**
+
+- The dashboard sidebar shows a small "Update available" card when a newer
+  starter release is published than the one the Home was built from, with a
+  link to the notes and a request the owner can paste to their agent. The Home
+  asks GitHub's public release page which release is latest. It sends no key
+  and nothing about the owner or the Home, and never downloads or installs
+  anything. `HOME_UPDATE_CHECK=off` switches it off. Agents with
+  `settings:read` can read the same answer at `GET /api/home/update`. 3.1.0 is
+  the first release that carries it, so the first card a member sees will be
+  for the release after this one.
+
 ## Database
 
 Two additive backend migrations, applied and recorded by the upgrade tools:
 `009_crm_audiences.sql` creates one table; `010_social_post_collaborators.sql`
 adds one column that is empty by default. The pair now has 21 migration files.
-No frontend migration. No new setting, secret or dependency.
+No frontend migration. No new secret or dependency; one optional setting,
+`HOME_UPDATE_CHECK`.
 
 ## What could clash with a member's own changes
 

@@ -5,7 +5,7 @@
     "repository": "lukesbrave/digital-home-backend",
     "version": "3.1.0",
     "previous_public_version": "3.0.2",
-    "application_baseline_commit": "fb641ad1f90d1196da0e4c87306984e86734ab2b",
+    "application_baseline_commit": "3ac508fa2091f0a56e70a05dd7dcc115b3397ac7",
     "migrations": [
       {
         "name": "001_backend_core.sql",

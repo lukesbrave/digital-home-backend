@@ -4,12 +4,13 @@
 
 Luke asked which December upgrades to his own backend could move to the starter,
 then approved porting five groups ("Okay go ahead and do it"). Branch
-`release/v3.1.0`, two commits: the application port, then VERSION,
+`release/v3.1.0`: the application port, the merged update notice, and VERSION,
 RELEASE-PAIR.json (21 migration hashes), RELEASE-3.1.0.md and the pinned tags in
 the guides. The frontend's paired candidate is branch `release/v3.1.0` in
 `digital-home-frontend`: database types, version files and guides.
 
-Scope: campaigns and audiences, fixed-time email steps, the send guard and
+Scope: the "Update available" notice (merged from `agent/update-notice`, pull
+request #17, on Luke's word on 19 December), campaigns and audiences, fixed-time email steps, the send guard and
 preflight, email link tags and reports, Instagram collab posts, reel covers,
 video slides in carousels, and scoped-key access to the social calendar and two
 email reads. Migrations `009_crm_audiences.sql` and

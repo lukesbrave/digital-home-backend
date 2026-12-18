@@ -31,6 +31,9 @@ See [RELEASE-3.1.0.md](RELEASE-3.1.0.md) for the full list and what could clash.
   unless they already carry a `utm_` parameter. Existing workflows otherwise
   send exactly as before; the send guard only acts on campaigns and on steps
   that set `once_per_lead` or `min_gap_minutes`.
+- The "Update available" card arrives as new files plus four lines in
+  `src/components/sidebar.tsx`. From 3.1.0 on, the Home tells its owner when
+  a newer release is published; set `HOME_UPDATE_CHECK=off` to switch it off.
 - The frontend's 3.1.0 updates `src/types/database.ts` to match, plus version
   files and guides. No website code or frontend migration.
 
