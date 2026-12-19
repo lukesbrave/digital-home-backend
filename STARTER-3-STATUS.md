@@ -1,6 +1,6 @@
 # Starter 3.0 development status — 2026-10-30
 
-## 3.1.0 release candidate: email campaigns, send safety, publishing access — 2026-12-18 (not published)
+## 3.1.0: email campaigns, send safety, publishing access — publication authorisation 2026-12-19
 
 Luke asked which December upgrades to his own backend could move to the starter,
 then approved porting five groups ("Okay go ahead and do it"). Branch
@@ -21,7 +21,7 @@ own release with a Meta setup guide), several brands in one Home (the brand
 list is still written into the code), YouTube direct upload, and the funnel
 traffic-source split (it depends on a report rework the starter does not have).
 
-Decision taken while porting, for Luke to confirm: a minted key with
+Decision taken while porting: a minted key with
 `social:write` can draft, edit, upload and schedule, but cannot publish now,
 delete a post or manage accounts. In his own Home the publishing agent can do
 all of that through the master connection.
@@ -44,8 +44,16 @@ Not run: the new pages in a browser against a database, a hosted fresh
 install, a deployed Worker, a real Instagram collab or cover publish from the
 starter build, a real email send, and the production build of the rehearsal
 Home. The same features have run in the maintainer's own Home since 6 to 13
-December 2026. Not pushed, not merged, not tagged, no GitHub release:
-published latest is still 3.0.2. Each of those needs Luke's word.
+December 2026.
+
+On 2026-12-19 Luke asked for the prepared merge, tag and publish step to be
+carried out, with the minted-key default above put to him and left as it is.
+Release source pairs backend/frontend 3.1.0. Verify the published pair at:
+- https://github.com/lukesbrave/digital-home-backend/releases/tag/v3.1.0
+- https://github.com/lukesbrave/digital-home-frontend/releases/tag/v3.1.0
+
+This authorisation publishes Starter source. It does not migrate a member
+database, deploy a member Home or update an employee's training.
 
 ## 3.0.2: the Money screen — publication authorisation 2026-12-07
 
