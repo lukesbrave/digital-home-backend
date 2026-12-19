@@ -15,7 +15,22 @@ Minted requests sign METHOD:pathname:timestamp:body with the minted key itself.
 They still require signatures if a legacy Home explicitly disabled signing.
 Scopes are checked centrally against reviewed method/path pairs; unknown routes
 are denied. Read the live `/api/home/guide` for supported route/scope pairs.
-Current signed-HTTP coverage: discovery, Analytics, events and Money. MCP
+Current signed-HTTP coverage: discovery, Analytics, events and Money. From 3.1.0
+also the social calendar and two email reads:
+
+- `content:read`: GET `/api/social/accounts`, `/api/social/posts` and one post.
+- `social:write`: POST `/api/social/posts` and `/api/social/upload`, PATCH one
+  post. This is enough for a publishing employee to draft, edit, upload media
+  and schedule. A scheduled post goes out by itself at its time, so grant
+  `social:write` only to an employee you trust to schedule. Publishing now,
+  deleting a post, the worker tick and connecting or removing accounts are not
+  granted to any minted key.
+- `leads:read`: GET `/api/crm/sends` (email reports) and
+  `/api/crm/workflows/{id}/preflight` (send dry run). Neither sends anything.
+  Campaigns, launches, enrolment and workflow edits are not granted.
+
+A typical publishing employee: `{"name":"publisher","scopes":["content:read","social:write"]}`.
+MCP
 separately exposes the reviewed tools documented in MCP.md. Other signed-HTTP
 module routes remain unavailable to minted keys; do not migrate a legacy agent to a new key
 until all routes it uses are supported and verified. An events-only key cannot

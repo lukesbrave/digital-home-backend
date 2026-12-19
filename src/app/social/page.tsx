@@ -38,6 +38,7 @@ import {
   postMetric,
   PostStatusPill,
   PostTypeBadge,
+  SlideMedia,
   SocialNav,
   TARGET_STATUS_DOTS,
 } from './social-kit';
@@ -411,7 +412,7 @@ function useVideoUpload(show: (t: string, k?: 'ok' | 'err') => void) {
 
 // ── composer ─────────────────────────────────────────────────────────────────
 
-type Slide = { path: string | null; url: string };
+type Slide = { path: string | null; url: string; kind: 'image' | 'video' };
 
 function Composer({
   accounts,
@@ -434,6 +435,9 @@ function Composer({
   const [postType, setPostType] = useState<'video' | 'carousel'>(editing?.post_type || 'video');
   const [title, setTitle] = useState(editing?.title || '');
   const [caption, setCaption] = useState(editing?.caption || '');
+  const [collabs, setCollabs] = useState(
+    (editing?.collaborators || []).map((u) => `@${u}`).join(' ')
+  );
   const [when, setWhen] = useState(
     editing?.scheduled_at
       ? toLocalInput(editing.scheduled_at)
@@ -453,7 +457,7 @@ function Composer({
     : null;
 
   const [slides, setSlides] = useState<Slide[]>(
-    (editing?.media || []).map((m: MediaRow) => ({ path: m.path, url: m.url }))
+    (editing?.media || []).map((m: MediaRow) => ({ path: m.path, url: m.url, kind: m.kind }))
   );
   const [slideStatus, setSlideStatus] = useState<string | null>(null);
 
@@ -465,6 +469,11 @@ function Composer({
 
   const active = accounts.filter((a) => a.status === 'active');
   const carousel = postType === 'carousel';
+  const instagramPicked = active.some((a) => a.platform === 'instagram' && selected.has(a.id));
+  const collabList = collabs
+    .split(/[\s,]+/)
+    .map((u) => u.replace(/^@/, '').trim())
+    .filter(Boolean);
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -501,7 +510,7 @@ function Composer({
         const jpegName = list[i].name.replace(/\.[^.]+$/, '') + '.jpg';
         const upload = new File([blob], jpegName, { type: 'image/jpeg' });
         const { path, publicUrl } = await uploadToStorage(upload, () => {});
-        setSlides((prev) => [...prev, { path, url: publicUrl }]);
+        setSlides((prev) => [...prev, { path, url: publicUrl, kind: 'image' }]);
       } catch (e) {
         show(e instanceof Error ? e.message : 'Upload failed', 'err');
         break;
@@ -542,7 +551,7 @@ function Composer({
         video_path: carousel ? undefined : video?.path,
         video_url: carousel ? undefined : video?.publicUrl,
         media: carousel
-          ? slides.map((s) => ({ url: s.url, path: s.path, kind: 'image' as const }))
+          ? slides.map((s) => ({ url: s.url, path: s.path, kind: s.kind }))
           : undefined,
         scheduled_at:
           mode === 'now'
@@ -551,6 +560,7 @@ function Composer({
               ? new Date(when).toISOString()
               : null,
         account_ids: Array.from(selected),
+        collaborators: collabList,
         status: mode === 'draft' ? ('draft' as const) : ('scheduled' as const),
       };
       let postId = editing?.id;
@@ -696,9 +706,9 @@ function Composer({
                     key={`${s.url}-${i}`}
                     className="flex items-center gap-2 border border-minimal-border rounded-lg p-1.5"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={s.url}
+                    <SlideMedia
+                      url={s.url}
+                      kind={s.kind}
                       alt={`Slide ${i + 1}`}
                       className="w-10 h-12 object-cover rounded shrink-0"
                     />
@@ -814,6 +824,18 @@ function Composer({
               </div>
             )}
           </Field>
+          {instagramPicked && (
+            <Field
+              label="Instagram collaborators"
+              hint="Collab post: up to 3 usernames. Each one accepts the invite in their Instagram app, then the post shows on both profiles."
+            >
+              <TextInput
+                value={collabs}
+                onChange={(e) => setCollabs(e.target.value)}
+                placeholder="@partneraccount"
+              />
+            </Field>
+          )}
           <Field label="Schedule for">
             <TextInput type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
           </Field>
@@ -891,11 +913,13 @@ function PostDetail({
               {/* Slides are 4:5 (up to 1:1) — show them uncropped, the way IG renders them */}
               <div className="aspect-[4/5] rounded-xl overflow-hidden bg-black border border-minimal-border">
                 {media[slide] && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={media[slide].url}
+                  <SlideMedia
+                    key={media[slide].id}
+                    url={media[slide].url}
+                    kind={media[slide].kind}
                     alt={`Slide ${slide + 1}`}
                     className="w-full h-full object-contain"
+                    controls
                   />
                 )}
               </div>
@@ -942,8 +966,7 @@ function PostDetail({
                   }`}
                   title={`Slide ${i + 1}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.url} alt="" className="w-full h-full object-cover" />
+                  <SlideMedia url={m.url} kind={m.kind} className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -965,6 +988,12 @@ function PostDetail({
           {post.caption && (
             <p className="text-[13px] text-zinc-400 whitespace-pre-wrap leading-relaxed max-h-32 overflow-y-auto">
               {post.caption}
+            </p>
+          )}
+
+          {post.collaborators && post.collaborators.length > 0 && (
+            <p className="text-[12px] text-zinc-500">
+              Collab with {post.collaborators.map((u) => `@${u}`).join(', ')} on Instagram
             </p>
           )}
 
@@ -1079,8 +1108,7 @@ function MediaThumb({ post }: { post: PostRow }) {
   if (post.post_type === 'carousel' && first) {
     return (
       <span className="relative inline-block w-9 h-12 rounded overflow-hidden bg-minimal-row border border-minimal-border shrink-0">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={first.url} alt="" className="w-full h-full object-cover" />
+        <SlideMedia url={first.url} kind={first.kind} className="w-full h-full object-cover" />
         {post.media.length > 1 && (
           <span className="absolute bottom-0 right-0 px-1 text-[9px] font-semibold bg-black/70 text-white rounded-tl">
             {post.media.length}
@@ -1521,10 +1549,9 @@ export default function SocialStudioPage() {
                             {(p.post_type === 'carousel' ? p.media?.[0] : p.video_url) && (
                               <div className="px-2 pt-1.5 relative">
                                 {p.post_type === 'carousel' ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={p.media[0].url}
-                                    alt=""
+                                  <SlideMedia
+                                    url={p.media[0].url}
+                                    kind={p.media[0].kind}
                                     className="w-full h-16 object-cover rounded"
                                   />
                                 ) : (

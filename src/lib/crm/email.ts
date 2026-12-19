@@ -1,5 +1,6 @@
 import { renderMergeTags, unsubscribeUrl } from "./merge";
 import { renderEmailHtml } from "./markdown";
+import { campaignSlug, siteDomain, tagEmailLinks } from "./email-links";
 import { logActivity } from "./activity";
 import { getCrmSettings } from "./settings";
 import type { AdminClient, CrmSettings, Lead } from "./types";
@@ -67,12 +68,18 @@ export async function sendCrmEmail(
   const subject = renderMergeTags(input.subject, lead);
   const bodyMd = renderMergeTags(input.bodyMd, lead);
   const unsub = unsubscribeUrl(lead);
-  const html = renderEmailHtml({
-    bodyMd,
-    preheader: input.preheader ? renderMergeTags(input.preheader, lead) : null,
-    sender: cfg.sender,
-    unsubscribeUrl: unsub,
-  });
+  // Own-site links carry utm source tags so the visit is credited to email
+  // (email-links.ts). The campaign is the subject before merge tags, so every
+  // recipient of one email shares it.
+  const html = tagEmailLinks(
+    renderEmailHtml({
+      bodyMd,
+      preheader: input.preheader ? renderMergeTags(input.preheader, lead) : null,
+      sender: cfg.sender,
+      unsubscribeUrl: unsub,
+    }),
+    { domain: siteDomain(process.env.DIGITAL_HOME_URL), campaign: campaignSlug(input.subject) }
+  );
 
   const apiKey = process.env.RESEND_API_KEY;
   const safeMode = cfg.safe_mode || !apiKey;

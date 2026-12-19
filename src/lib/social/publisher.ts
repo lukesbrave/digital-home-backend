@@ -19,6 +19,7 @@ import {
   igAdvance,
   igCreateCarouselContainer,
   igCreateCarouselItem,
+  igCreateCarouselVideoItem,
   igCreateContainer,
   igCreateImagePost,
 } from "./meta";
@@ -61,59 +62,91 @@ async function beginCarouselPublish(
   account: SocialAccount,
   media: SocialMedia[]
 ): Promise<PublishStep> {
-  const images = media
-    .filter((m) => m.kind === "image")
+  const slides = media
+    .filter((m) => m.kind === "image" || m.kind === "video")
     .sort((a, b) => a.position - b.position)
-    // IG caches media-fetch failures per URL (code 9004): on a retry, a
-    // cache-busting param makes Meta fetch fresh instead of re-failing.
-    .map((m) => (target.attempts > 0 ? `${m.url}${m.url.includes("?") ? "&" : "?"}r=${target.attempts}` : m.url));
-  if (images.length < 1) {
+    .map((m) => ({
+      kind: m.kind,
+      // IG caches media-fetch failures per URL (code 9004): on a retry, a
+      // cache-busting param makes Meta fetch fresh instead of re-failing.
+      url: target.attempts > 0 ? `${m.url}${m.url.includes("?") ? "&" : "?"}r=${target.attempts}` : m.url,
+    }));
+  if (slides.length < 1) {
     return { state: "failed", error: "Image post has no slides attached" };
   }
+  const hasVideo = slides.some((s) => s.kind === "video");
   const caption = targetCaption(post, target);
   if (!account.access_token) {
     return { state: "failed", error: `${target.platform} account has no token` };
   }
 
   if (target.platform === "instagram") {
-    let containerId: string;
-    if (images.length === 1) {
+    if (slides.length === 1 && hasVideo) {
+      return {
+        state: "failed",
+        error: "A single video slide should be posted as a Reel, not a carousel",
+      };
+    }
+    let step: PublishStep;
+    if (slides.length === 1) {
       // Single photo: one IMAGE container, caption on the container itself.
-      containerId = await igCreateImagePost(
+      const containerId = await igCreateImagePost(
         account.external_id,
         account.access_token,
-        images[0],
-        caption
+        slides[0].url,
+        caption,
+        post.collaborators
       );
+      step = { state: "processing", ref: { container_id: containerId } };
     } else {
       const childIds: string[] = [];
-      for (const url of images) {
-        childIds.push(await igCreateCarouselItem(account.external_id, account.access_token, url));
+      for (const s of slides) {
+        childIds.push(
+          s.kind === "video"
+            ? await igCreateCarouselVideoItem(account.external_id, account.access_token, s.url)
+            : await igCreateCarouselItem(account.external_id, account.access_token, s.url)
+        );
       }
-      containerId = await igCreateCarouselContainer(
-        account.external_id,
-        account.access_token,
-        childIds,
-        caption
-      );
+      if (hasVideo) {
+        // Video children transcode asynchronously: carry them across ticks
+        // and make the parent once all are FINISHED (igAdvance does that).
+        step = {
+          state: "processing",
+          ref: { carousel_children: childIds, caption, collaborators: post.collaborators ?? [] },
+        };
+      } else {
+        const containerId = await igCreateCarouselContainer(
+          account.external_id,
+          account.access_token,
+          childIds,
+          caption,
+          post.collaborators
+        );
+        step = { state: "processing", ref: { container_id: containerId } };
+      }
     }
     // Same container walk as Reels — images cook fast, so inline polls
-    // usually finish it in one call.
-    let step: PublishStep = { state: "processing", ref: { container_id: containerId } };
+    // usually finish it in one call; video slides may need later ticks.
     for (let i = 0; i < IG_INLINE_POLLS && step.state === "processing"; i++) {
       await sleep(IG_INLINE_POLL_DELAY_MS);
-      step = await igAdvance(account.external_id, account.access_token, {
-        container_id: containerId,
-      });
+      step = await igAdvance(account.external_id, account.access_token, step.ref);
     }
     return step;
   }
 
   if (target.platform === "facebook") {
+    if (hasVideo) {
+      // A Facebook multi-photo post can't carry video; refuse rather than
+      // silently dropping slides.
+      return {
+        state: "failed",
+        error: "Facebook multi-photo posts can't include video slides; use Instagram or swap in stills",
+      };
+    }
     const { postId, permalink } = await fbPublishPhotoPost(
       account.external_id,
       account.access_token,
-      images,
+      slides.map((s) => s.url),
       caption
     );
     return { state: "published", externalId: postId, externalUrl: permalink };
@@ -154,7 +187,9 @@ async function beginPublish(
       account.external_id,
       account.access_token,
       post.video_url,
-      caption
+      caption,
+      post.collaborators,
+      post.thumbnail_url
     );
     // Inline polls so "Publish now" usually completes in one call.
     let step: PublishStep = { state: "processing", ref: { container_id: containerId } };

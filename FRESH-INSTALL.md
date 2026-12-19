@@ -21,17 +21,17 @@ customised and interrupted installations require individual review under UPGRADE
    Replace the example paths and reference. For a direct PostgreSQL connection,
    add --direct and supply the database password by hidden prompt or protected
    environment. Both paths repeat preflight and run the same checks. The runner
-   checks the target, applies frontend 001–011 then backend 001–008 in order,
+   checks the target, applies frontend 001–011 then backend 001–010 in order,
    and saves one receipt for each successful file. It records history in one
-   transaction and compares the returned 19 filenames, repositories and checksums.
+   transaction and compares the returned 21 filenames, repositories and checksums.
 3. Stop on an error or uncertain response. Keep the receipt file and inspect
    the project before any further action. Never replay the files, manufacture
    receipts or use the legacy seed tool to complete a fresh installation.
-   If all 19 receipts exist and only the history step needs retrying, repeat
+   If all 21 receipts exist and only the history step needs retrying, repeat
    the command with --record-only and the same receipt path and project.
    This verifies the complete receipt set, critical columns, row security,
    policies, triggers and conflicting history. A repeat preserves timestamps.
 4. After success, create the owner login and continue the paired deployment.
-   Authenticate GET /api/home and verify both the exact 19 records and all five
+   Authenticate GET /api/home and verify both the exact 21 records and all five
    module_schema flags. Verify owner sign-in, public media and one test form
    submission arriving as exactly one CRM lead before handover.

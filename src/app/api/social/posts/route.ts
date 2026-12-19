@@ -10,6 +10,8 @@ import {
   CAROUSEL_MAX_SLIDES,
   CAROUSEL_MIN_SLIDES,
   CAROUSEL_PLATFORMS,
+  parseCollaborators,
+  parseCoverUrl,
 } from "@/lib/social/types";
 
 export async function GET(request: NextRequest) {
@@ -80,8 +82,15 @@ export async function POST(request: NextRequest) {
     scheduled_at?: string;
     account_ids?: string[];
     status?: "draft" | "scheduled";
+    /** Instagram usernames invited as collaborators (collab post), max 3. */
+    collaborators?: string[] | string;
   } | null;
   if (!body) return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+
+  const collaborators = parseCollaborators(body.collaborators);
+  if (!collaborators.ok) return NextResponse.json({ error: collaborators.error }, { status: 400 });
+  const cover = parseCoverUrl(body.thumbnail_url);
+  if (!cover.ok) return NextResponse.json({ error: cover.error }, { status: 400 });
 
   const status = body.status === "scheduled" ? "scheduled" : "draft";
   const postType = body.post_type === "carousel" ? "carousel" : "video";
@@ -151,7 +160,8 @@ export async function POST(request: NextRequest) {
       post_type: postType,
       video_path: postType === "video" ? body.video_path || null : null,
       video_url: postType === "video" ? body.video_url || null : null,
-      thumbnail_url: body.thumbnail_url || null,
+      thumbnail_url: cover.value,
+      collaborators: collaborators.value,
       status,
       scheduled_at: body.scheduled_at || null,
       created_by: auth.mode === "api-key" ? auth.agent : "human",

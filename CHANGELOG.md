@@ -1,5 +1,40 @@
 # Changelog
 
+## [3.1.0]
+
+- Email campaigns and saved audiences: build a one-off email at
+  `/crm/campaigns/new`, choose who gets it by rules (tags, status, join date,
+  what they did with an earlier email), send a test, schedule and launch. Each
+  campaign has its own report with clicks per link.
+- Email timing for events and launches: wait until a fixed time, skip an email
+  once its moment has passed, and never send a person an email they already
+  have. Moving a fixed-time wait moves the people already waiting.
+- Send guard and preflight: campaigns and once-per-person steps never repeat an
+  email and never land within two hours of the person's last one. The preflight
+  checks a sequence against what people have really received before it runs.
+- Links to your own site in CRM emails carry source tags, so visits from email
+  stop showing as direct. This applies to every CRM email after the upgrade.
+- Social calendar: Instagram collab posts, reel cover images and video slides
+  in carousels.
+- Publishing employee access: a scoped key can read the calendar and accounts
+  (`content:read`) and draft, edit, upload and schedule (`social:write`), and
+  read email reports and the preflight (`leads:read`). Publishing now, deleting
+  and account connections stay with the owner. The Home guide lists the routes.
+- "Update available" notice. The dashboard sidebar shows a small card when a
+  newer starter release is published than the version the Home was built
+  from, with a link to the release notes and a ready-made request the owner
+  can paste to their agent. The Home asks GitHub's public release page which
+  release is latest; it sends no key and nothing about the owner or the Home,
+  and never downloads or installs anything. Upgrading still follows
+  UPGRADE.md. Agents with `settings:read` can read the same answer at
+  `GET /api/home/update`. Set `HOME_UPDATE_CHECK=off` to switch the check off.
+  No migration and no dependency. The notice is four lines in
+  `src/components/sidebar.tsx`; a Home that changed its sidebar gets that file
+  listed for a by-hand merge, and everything else arrives as new files.
+- Two additive migrations: `009_crm_audiences.sql` and
+  `010_social_post_collaborators.sql`. Pair this backend with frontend 3.1.0,
+  which carries the matching database types. See RELEASE-3.1.0.md.
+
 ## [3.0.2]
 
 - Money page at `/crm/money`, with Money in the sidebar: products (add, put on

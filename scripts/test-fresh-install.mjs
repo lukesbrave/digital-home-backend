@@ -19,7 +19,7 @@ const frontend = findFrontend(process.env.STARTER_FRONTEND_PATH, backendRoots(ro
 assert.ok(frontend, 'Set STARTER_FRONTEND_PATH to the paired frontend checkout.');
 import { install } from './fresh-install.mjs';
 const files = [...listMigrations(join(frontend,'supabase/migrations'),'frontend'), ...listMigrations(join(root,'supabase/migrations'),'backend')];
-assert.equal(files.length,19);
+assert.equal(files.length,21);
 const project = 'testprojectreference';
 const receipts = files.map(({ repo, name, checksum }) => ({ project, repo, name, checksum }));
 const recordSql = () => historySql(pairedMigrations(root, frontend), receipts, project);
@@ -48,7 +48,7 @@ for (const recruitment of ['Team plugin','legacy web card']) test(`${recruitment
     assert.deepEqual(discovered(rows),expectedModules);
     const state=await readState(db);
     const statuses=computeStatus(files,state.history,state.catalog);
-    assert.deepEqual(summarise(statuses),{applied:19,inferred:0,partial:0,pending:0});
+    assert.deepEqual(summarise(statuses),{applied:21,inferred:0,partial:0,pending:0});
     assert.ok(statuses.every(s=>s.checksumMatches && !s.markers.missing.length));
     await db.exec("insert into leads(email,first_name) values('fresh@example.test','Fresh')");
     const lead=(await db.query('select * from leads')).rows;
@@ -103,7 +103,7 @@ test('generation refuses a skipped frontend, modified official SQL or custom mig
     const migration=join(dir,'frontend/supabase/migrations/001_visitors.sql');
     const original=readFileSync(migration,'utf8');
     writeFileSync(migration,'\uFEFF'+original.replaceAll('\n','\r\n'));
-    assert.equal(pairedMigrations(root,copy).length,19);
+    assert.equal(pairedMigrations(root,copy).length,21);
     writeFileSync(migration,original+'\n-- changed');
     assert.throws(()=>pairedMigrations(root,join(dir,'frontend')),/hash mismatch/);
     writeFileSync(migration,original);
@@ -120,7 +120,7 @@ test('missing or disabled payment receipt trigger is not inferred or recorded',a
       const state=await readState(db);
       const statuses=computeStatus(files,state.history,state.catalog);
       assert.equal(statuses.find(s=>s.name==='007_payment_receipts.sql').status,'pending');
-      assert.equal(seedRows(statuses,new Map(files.map(m=>[`${m.repo}/${m.name}`,m])),'2026-11-04').length,18);
+      assert.equal(seedRows(statuses,new Map(files.map(m=>[`${m.repo}/${m.name}`,m])),'2026-11-04').length,20);
       await assert.rejects(db.exec(recordSql()),/Incomplete fresh install/);
       await db.exec('rollback');
       assert.deepEqual(await history(db),[]);
@@ -135,7 +135,7 @@ test('fresh runner records observed successes and only repeats history on the sa
   const args = {files, project, query, receiptsPath: join(dir,'receipts.jsonl')};
   try {
     const rows = await install(args);
-    assert.equal(rows.length,19);
+    assert.equal(rows.length,21);
     const before = await history(db);
     await assert.rejects(install(args), /occupied/);
     assert.deepEqual(await install({...args,recordOnly:true}), rows);
@@ -154,7 +154,7 @@ test('an interrupted SQL call has no success receipt and cannot be seeded or bli
   const args = {files,project,query,receiptsPath:join(dir,'receipts.jsonl')};
   try {
     await assert.rejects(install(args), /execution unconfirmed/);
-    assert.equal(readFileSync(args.receiptsPath,'utf8').trim().split('\n').length,18);
+    assert.equal(readFileSync(args.receiptsPath,'utf8').trim().split('\n').length,20);
     await assert.rejects(install({...args,recordOnly:true}), /receipts/);
     await assert.rejects(install(args), /occupied/);
     assert.deepEqual(await history(db),[]);

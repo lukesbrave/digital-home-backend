@@ -156,6 +156,106 @@ session, so distinct sessions per `screen_index` = the drop-off table shown at
    with a test address → the lead appears in `/crm/leads` with the funnel's
    form tag and answers under custom fields.
 
+## Email timing: fixed times, cutoffs and once per person
+
+Three optional settings on workflow steps make a sequence safe to run around a
+date, such as a webinar or a launch. A workflow that uses none of them behaves
+exactly as before.
+
+```json
+[
+  {"id":"w1","type":"wait","config":{"until":"2027-03-10T09:00:00Z"}},
+  {"id":"e1","type":"send_email","config":{"template_id":"<uuid>","once_per_lead":true,"send_before":"2027-03-11T00:00:00Z"}}
+]
+```
+
+- `wait { until }` holds everyone until a fixed moment. Someone who joins after
+  it has passed carries straight on.
+- `send_email { send_before }` skips the email once that moment has passed, so
+  a late joiner never gets "one hour to go" a day late.
+- `send_email { once_per_lead }` never sends a person an email they already have.
+
+The step editor at `/crm/workflows/<id>` has fields for all three.
+
+### Moving a scheduled email
+
+`PATCH /api/crm/workflows/:id` with `steps` compares the old and new steps. For
+each fixed-time wait whose `until` changed (same position, same number of
+steps), the people already waiting at the next step move to the new time, or to
+now if it has passed. The response lists what moved:
+`rescheduled: [{ step, run_at, enrollments }]`. Nobody moves when steps were
+added or removed, or when the wait is relative. To skip a step mid-sequence set
+its `send_before` in the past; deleting it shifts every later step for the
+people already inside.
+
+### Send guard: no repeats, no pile-ups
+
+Rules in `src/lib/crm/send-guard.ts`, applied by the engine to every campaign
+send and every `once_per_lead` step:
+
+- **Same email** means the same template or the same subject (case and spacing
+  ignored, either A/B subject), checked against everything the person has been
+  sent by any workflow, campaign or one-off. A copy of a template is caught.
+- **Spacing**: the send waits until at least `min_gap_minutes` after the
+  person's last email (default 120; set 0 on the step to turn it off). It is
+  held, not dropped. If `send_before` passes while it is held, it is skipped.
+  Workflows listed in `send_budget.exempt_workflow_ids` skip the spacing rule.
+- A failed history lookup retries. It never counts as "not sent".
+
+**Preflight**: `GET /api/crm/workflows/:id/preflight` runs the same rules
+forward against real send history and sends nothing. It covers everyone
+actively enrolled, or `?lead_ids=a,b` as if enrolled now, or `?audience=1` for a
+campaign before launch. It returns per-step send and skip counts with first and
+last send time, and `problems`: anyone who would get a repeat or two emails
+inside the gap. Run it before activating, resuming, back-filling or launching.
+`ok: false` means stop.
+
+## Campaigns and audiences
+
+The Email page (`/crm/workflows`) sorts workflows into **Campaigns** (sent by
+hand to an audience), **Automations** (any other trigger), **Drafts** and
+**Audiences**, above today's sending state. Needs migration
+`009_crm_audiences.sql` for saved audiences; until it is applied the audience
+routes answer `ready: false` and rules still work unsaved inside a campaign.
+
+- **Audience** = rules, not a list (`src/lib/crm/audience-rules.ts`): tags any /
+  all / none, lead status, join dates, and what a lead did with an earlier
+  workflow's emails (`opened`, `clicked`, `sent`, `not_opened`, `not_sent`).
+  Unsubscribed, bounced, complained and suppress-tagged leads are always
+  dropped, and the preview says how many. `POST /api/crm/audiences/preview`
+  counts without saving.
+- **Campaign** = a manual workflow whose `trigger_config.campaign` holds
+  `{audience_id, rules, scheduled_at, launched_at, audience_count}` and whose
+  steps are `send_email` (template) and `wait` only. Built at
+  `/crm/campaigns/new`; a draft reopens there, a launched one opens as a
+  report. `POST /api/crm/campaigns` and `PATCH /api/crm/campaigns/:id` save a
+  draft and send nothing. `POST /api/crm/campaigns/preview` renders the email;
+  with `send_to` it sends one real test email.
+- **Launch** (`POST /api/crm/campaigns/:id/launch`) activates the workflow and
+  enrols the audience 50 leads per call behind a cursor; the screen loops until
+  `done`. Repeating it is safe. A scheduled campaign enrols with the send time
+  as each person's run time. Sending is the ordinary engine tick: safe mode,
+  budget, window, suppression and the send guard all apply.
+
+## Email reports and link source tags
+
+- Every link in a CRM email that points at your own site (the
+  `DIGITAL_HOME_URL` domain and its subdomains) gets
+  `utm_source=crm&utm_medium=email&utm_campaign=<slug of the subject>`, unless
+  it already carries a `utm_` parameter. Unsubscribe and `/api/` links, other
+  sites and `mailto:` are left alone (`src/lib/crm/email-links.ts`). This
+  applies to every CRM email from 3.1.0 on.
+- `GET /api/crm/sends?workflow_id=<uuid>` reports a workflow or campaign:
+  delivered, bounced, opens (and opens within 60 seconds of delivery, usually
+  automatic), clicks, clicks per link with unique leads, unsubscribe clicks,
+  complaints and a daily breakdown. `?subject=<exact subject>` does the same
+  for an email sent outside a workflow; `?days=30` lists those subjects.
+- `GET /api/crm/sends/:id` lists every open and click with the link clicked.
+- A subject sent outside a workflow to 10 or more leads (one
+  `POST /api/crm/leads/:id/email` each) is filed as a paused campaign the next
+  time the Email page is read, so it shows in the list with its report
+  (`src/lib/crm/adopt-sends.ts`). Nothing is sent or enrolled by this.
+
 ## Go-live checklist
 
 1. **Migration:** run `supabase/migrations/002_crm_core.sql` against the

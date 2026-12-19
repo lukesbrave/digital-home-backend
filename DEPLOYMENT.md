@@ -19,7 +19,7 @@ This project uses **@opennextjs/cloudflare** (OpenNext) to run Next.js on Cloudf
 
 ## Step 1: Supabase Setup
 
-Follow [FRESH-INSTALL.md](FRESH-INSTALL.md) before creating the admin user. Run its paired preflight and fresh installer against the verified empty project. Continue after all 19 exact records pass readback.
+Follow [FRESH-INSTALL.md](FRESH-INSTALL.md) before creating the admin user. Run its paired preflight and fresh installer against the verified empty project. Continue after all 21 exact records pass readback.
 
 ## Step 2: Create Admin User
 

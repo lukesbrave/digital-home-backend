@@ -140,24 +140,74 @@ export async function metaListPages(userToken: string): Promise<MetaPage[]> {
 
 // ── Instagram Reels ──────────────────────────────────────────────────────────
 
-/** Step 1: hand IG the hosted video URL; it downloads + transcodes async. */
+/** Collab-post invitees on an IG container: Graph list params take a JSON
+ *  array. Omitted entirely when empty so solo posts are unchanged. */
+function collaboratorParams(collaborators?: string[]): Record<string, string> {
+  return collaborators && collaborators.length
+    ? { collaborators: JSON.stringify(collaborators) }
+    : {};
+}
+
+/** Create an IG container with collaborators; if Meta refuses the container
+ *  only because of them (a username that can't be invited, a private
+ *  account), publish solo rather than miss the slot. Errors that would fail
+ *  a solo post too still throw from the retry. */
+async function withCollaborators(
+  collaborators: string[] | undefined,
+  create: (extra: Record<string, string>) => Promise<string>
+): Promise<string> {
+  const extra = collaboratorParams(collaborators);
+  if (!extra.collaborators) return create({});
+  try {
+    return await create(extra);
+  } catch (e) {
+    console.warn(
+      `[social] IG container refused with collaborators ${extra.collaborators}; retrying solo:`,
+      e instanceof Error ? e.message : e
+    );
+    return create({});
+  }
+}
+
+/** Step 1: hand IG the hosted video URL; it downloads + transcodes async.
+ *  `coverUrl` (optional) is a public image IG uses as the Reel's cover on
+ *  the grid and Reels tab. If Meta refuses the container because of the
+ *  cover, the Reel goes out with its default frame rather than missing the
+ *  slot. */
 export async function igCreateContainer(
   igUserId: string,
   pageToken: string,
   videoUrl: string,
-  caption: string
+  caption: string,
+  collaborators?: string[],
+  coverUrl?: string | null
 ): Promise<string> {
-  const data = await graph<{ id: string }>(`/${igUserId}/media`, {
-    method: "POST",
-    token: pageToken,
-    params: {
-      media_type: "REELS",
-      video_url: videoUrl,
-      caption,
-      share_to_feed: "true",
-    },
-  });
-  return data.id;
+  const create = (cover: string | null | undefined) =>
+    withCollaborators(collaborators, async (extra) => {
+      const data = await graph<{ id: string }>(`/${igUserId}/media`, {
+        method: "POST",
+        token: pageToken,
+        params: {
+          media_type: "REELS",
+          video_url: videoUrl,
+          caption,
+          share_to_feed: "true",
+          ...(cover ? { cover_url: cover } : {}),
+          ...extra,
+        },
+      });
+      return data.id;
+    });
+  if (!coverUrl) return create(null);
+  try {
+    return await create(coverUrl);
+  } catch (e) {
+    console.warn(
+      `[social] IG container refused with cover_url ${coverUrl}; retrying with the default frame:`,
+      e instanceof Error ? e.message : e
+    );
+    return create(null);
+  }
 }
 
 /** Step 2 (repeated across ticks): is the container cooked yet? */
@@ -204,6 +254,29 @@ export async function igAdvance(
   pageToken: string,
   ref: Record<string, unknown>
 ): Promise<PublishStep> {
+  // Carousel with video slides: the parent can only be made once every child
+  // container has finished processing (Meta rejects unfinished children).
+  if (!ref.container_id && Array.isArray(ref.carousel_children)) {
+    const childIds = ref.carousel_children as string[];
+    for (const childId of childIds) {
+      const child = await igContainerStatus(childId, pageToken);
+      if (child.code === "ERROR" || child.code === "EXPIRED") {
+        return {
+          state: "failed",
+          error: `IG carousel slide ${child.code}: ${child.detail || "processing failed"}`,
+        };
+      }
+      if (child.code !== "FINISHED") return { state: "processing", ref };
+    }
+    const parentId = await igCreateCarouselContainer(
+      igUserId,
+      pageToken,
+      childIds,
+      typeof ref.caption === "string" ? ref.caption : "",
+      Array.isArray(ref.collaborators) ? (ref.collaborators as string[]) : undefined
+    );
+    return { state: "processing", ref: { container_id: parentId } };
+  }
   const containerId = ref.container_id as string;
   const status = await igContainerStatus(containerId, pageToken);
   if (status.code === "FINISHED") {
@@ -225,17 +298,21 @@ export async function igCreateImagePost(
   igUserId: string,
   pageToken: string,
   imageUrl: string,
-  caption: string
+  caption: string,
+  collaborators?: string[]
 ): Promise<string> {
-  const data = await graph<{ id: string }>(`/${igUserId}/media`, {
-    method: "POST",
-    token: pageToken,
-    params: {
-      image_url: imageUrl,
-      caption,
-    },
+  return withCollaborators(collaborators, async (extra) => {
+    const data = await graph<{ id: string }>(`/${igUserId}/media`, {
+      method: "POST",
+      token: pageToken,
+      params: {
+        image_url: imageUrl,
+        caption,
+        ...extra,
+      },
+    });
+    return data.id;
   });
-  return data.id;
 }
 
 /** Carousel child: one image container. IG pulls the hosted URL (JPEG safest). */
@@ -255,24 +332,47 @@ export async function igCreateCarouselItem(
   return data.id;
 }
 
+/** Carousel child: one video container. Unlike images, IG transcodes it
+ *  asynchronously, so the parent must wait until its status is FINISHED. */
+export async function igCreateCarouselVideoItem(
+  igUserId: string,
+  pageToken: string,
+  videoUrl: string
+): Promise<string> {
+  const data = await graph<{ id: string }>(`/${igUserId}/media`, {
+    method: "POST",
+    token: pageToken,
+    params: {
+      media_type: "VIDEO",
+      video_url: videoUrl,
+      is_carousel_item: "true",
+    },
+  });
+  return data.id;
+}
+
 /** Parent CAROUSEL container over finished children. Same status→publish walk
  *  as Reels, so igAdvance drives it unchanged via {container_id}. */
 export async function igCreateCarouselContainer(
   igUserId: string,
   pageToken: string,
   childIds: string[],
-  caption: string
+  caption: string,
+  collaborators?: string[]
 ): Promise<string> {
-  const data = await graph<{ id: string }>(`/${igUserId}/media`, {
-    method: "POST",
-    token: pageToken,
-    params: {
-      media_type: "CAROUSEL",
-      children: childIds.join(","),
-      caption,
-    },
+  return withCollaborators(collaborators, async (extra) => {
+    const data = await graph<{ id: string }>(`/${igUserId}/media`, {
+      method: "POST",
+      token: pageToken,
+      params: {
+        media_type: "CAROUSEL",
+        children: childIds.join(","),
+        caption,
+        ...extra,
+      },
+    });
+    return data.id;
   });
-  return data.id;
 }
 
 export async function igFetchMetrics(mediaId: string, pageToken: string): Promise<MetricSnapshot> {

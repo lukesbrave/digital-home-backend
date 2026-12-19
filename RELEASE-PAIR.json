@@ -3,9 +3,9 @@
   "status": "paired inventory; availability is established by published GitHub releases",
   "backend": {
     "repository": "lukesbrave/digital-home-backend",
-    "version": "3.0.2",
-    "previous_public_version": "3.0.1",
-    "application_baseline_commit": "6c71df757fab70c016040b817026eda5db70c13f",
+    "version": "3.1.0",
+    "previous_public_version": "3.0.2",
+    "application_baseline_commit": "3ac508fa2091f0a56e70a05dd7dcc115b3397ac7",
     "migrations": [
       {
         "name": "001_backend_core.sql",
@@ -38,15 +38,23 @@
       {
         "name": "008_agent_approvals.sql",
         "sha256": "6fbc49a64a6eb1285a5150dedfd788ada87d3fd5d34b31119ec25932f20b57b6"
+      },
+      {
+        "name": "009_crm_audiences.sql",
+        "sha256": "3fa05f263fc4a611fa0f3691b16b6f30c62f58ef963fe8248ccf71ef1a8c4bd2"
+      },
+      {
+        "name": "010_social_post_collaborators.sql",
+        "sha256": "8d3ae6b9fa400f29f2a700c063a5447c025723d759c832c48764ff07b5db4250"
       }
     ],
-    "previous_application_baseline_commit": "98427fe3c7c2d91ce15614947f7f71b23a05f0f0"
+    "previous_application_baseline_commit": "6c71df757fab70c016040b817026eda5db70c13f"
   },
   "frontend": {
     "repository": "lukesbrave/digital-home-frontend",
-    "version": "3.0.2",
-    "previous_public_version": "3.0.1",
-    "application_baseline_commit": "a052c37",
+    "version": "3.1.0",
+    "previous_public_version": "3.0.2",
+    "application_baseline_commit": "5e16177a13a69b2af08fa920c5c4c55345a37640",
     "migrations": [
       {
         "name": "001_visitors.sql",

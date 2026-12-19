@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { UpdateNotice } from '@/components/update-notice';
 
 const NAV_ITEMS = [
   {
@@ -231,7 +232,10 @@ export function Sidebar() {
           const isActive =
             item.href === '/crm'
               ? pathname === '/crm'
-              : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+              : pathname === item.href ||
+                pathname?.startsWith(`${item.href}/`) ||
+                // The campaign builder is part of the Email room.
+                (item.href === '/crm/workflows' && pathname?.startsWith('/crm/campaigns'));
 
           return (
             <Link
@@ -252,6 +256,9 @@ export function Sidebar() {
           );
         })}
       </nav>
+
+      {/* A newer starter release, when one is published. Owner only. */}
+      {role === 'admin' && <UpdateNotice collapsed={collapsed} />}
 
       {/* Theme */}
       <div className="px-3 flex flex-col gap-1">

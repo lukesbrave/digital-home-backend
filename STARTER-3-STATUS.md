@@ -1,5 +1,60 @@
 # Starter 3.0 development status — 2026-10-30
 
+## 3.1.0: email campaigns, send safety, publishing access — publication authorisation 2026-12-19
+
+Luke asked which December upgrades to his own backend could move to the starter,
+then approved porting five groups ("Okay go ahead and do it"). Branch
+`release/v3.1.0`: the application port, the merged update notice, and VERSION,
+RELEASE-PAIR.json (21 migration hashes), RELEASE-3.1.0.md and the pinned tags in
+the guides. The frontend's paired candidate is branch `release/v3.1.0` in
+`digital-home-frontend`: database types, version files and guides.
+
+Scope: the "Update available" notice (merged from `agent/update-notice`, pull
+request #17, on Luke's word on 19 December), campaigns and audiences, fixed-time email steps, the send guard and
+preflight, email link tags and reports, Instagram collab posts, reel covers,
+video slides in carousels, and scoped-key access to the social calendar and two
+email reads. Migrations `009_crm_audiences.sql` and
+`010_social_post_collaborators.sql`, both additive.
+
+Held back: keyword replies and DMs with the content library (planned as their
+own release with a Meta setup guide), several brands in one Home (the brand
+list is still written into the code), YouTube direct upload, and the funnel
+traffic-source split (it depends on a report rework the starter does not have).
+
+Decision taken while porting: a minted key with
+`social:write` can draft, edit, upload and schedule, but cannot publish now,
+delete a post or manage accounts. In his own Home the publishing agent can do
+all of that through the master connection.
+
+Run for this candidate: brand and secrets sweeps on every shipped line (names,
+domains, email subjects and one real template id replaced with neutral
+values); TypeScript; lint (warnings only); the production build; CRM, social,
+agent-key, Starter 3, MCP, money, events, brand, schema-type, recovery, upgrade
+and SQL tests; the paired fresh-install suite with 21 files against the
+frontend candidate; frontend TypeScript and capture tests. Upgrade rehearsal on
+a throwaway 3.0.2 Home customised on purpose (edited sidebar and email engine,
+own page, own `900_` migration): the script took 34 new files, listed the two
+edited files for a by-hand merge, kept every customisation and left VERSION
+alone; after the merges TypeScript and the CRM tests passed and the Home
+differed from the release only by its own four changes. The two new migrations
+were applied twice to a local 3.0.2 database holding a lead, a post and a
+member table: data kept, re-run harmless, row security on.
+
+Not run: the new pages in a browser against a database, a hosted fresh
+install, a deployed Worker, a real Instagram collab or cover publish from the
+starter build, a real email send, and the production build of the rehearsal
+Home. The same features have run in the maintainer's own Home since 6 to 13
+December 2026.
+
+On 2026-12-19 Luke asked for the prepared merge, tag and publish step to be
+carried out, with the minted-key default above put to him and left as it is.
+Release source pairs backend/frontend 3.1.0. Verify the published pair at:
+- https://github.com/lukesbrave/digital-home-backend/releases/tag/v3.1.0
+- https://github.com/lukesbrave/digital-home-frontend/releases/tag/v3.1.0
+
+This authorisation publishes Starter source. It does not migrate a member
+database, deploy a member Home or update an employee's training.
+
 ## 3.0.2: the Money screen — publication authorisation 2026-12-07
 
 Luke asked for the Money screen to be put back into the starter ("Yes, add it

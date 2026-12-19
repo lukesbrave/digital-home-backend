@@ -58,6 +58,20 @@ test('checkout-only key cannot read orders, mint keys, send invoices or use inve
  for(const [method,path] of [['GET','/api/crm/orders'],['POST','/api/settings/agent-keys'],['POST','/api/crm/invoices'],['POST','/api/crm/checkout/anything']])assert.equal(scopedRouteAllowed(method,path,['money:checkout']),false);
 });
 
+test('publishing key drafts and schedules; it cannot publish now, delete, tick, or manage accounts',()=>{
+ const id='11111111-1111-4111-8111-111111111111';
+ for(const [method,path] of [['GET','/api/social/accounts'],['GET','/api/social/posts'],['GET','/api/social/posts/'+id]])assert.equal(scopedRouteAllowed(method,path,['content:read']),true);
+ for(const [method,path] of [['POST','/api/social/posts'],['PATCH','/api/social/posts/'+id],['POST','/api/social/upload']])assert.equal(scopedRouteAllowed(method,path,['social:write']),true);
+ for(const [method,path] of [['POST','/api/social/posts/'+id+'/publish'],['DELETE','/api/social/posts/'+id],['POST','/api/social/tick'],['POST','/api/social/accounts'],['DELETE','/api/social/accounts/'+id],['GET','/api/social/oauth/meta']])assert.equal(scopedRouteAllowed(method,path,['content:read','social:write']),false);
+ assert.equal(scopedRouteAllowed('POST','/api/social/posts',['content:read']),false);
+ assert.equal(scopedRouteAllowed('GET','/api/social/posts',['social:write']),false);
+});
+test('leads:read reaches the send report and preflight; it cannot launch, enrol or edit',()=>{
+ const id='11111111-1111-4111-8111-111111111111';
+ for(const path of ['/api/crm/sends','/api/crm/workflows/'+id+'/preflight'])assert.equal(scopedRouteAllowed('GET',path,['leads:read']),true);
+ for(const [method,path] of [['POST','/api/crm/campaigns/'+id+'/launch'],['POST','/api/crm/campaigns'],['GET','/api/crm/campaigns'],['PATCH','/api/crm/workflows/'+id],['POST','/api/crm/workflows/'+id+'/enroll'],['POST','/api/crm/campaigns/preview']])assert.equal(scopedRouteAllowed(method,path,['leads:read','leads:write']),false);
+});
+
 test('owner approval connection permits signed master/admin and refuses ordinary employee keys',async()=>{
  const f=fixture({}, ['approvals:propose','leads:read']);
  for(const path of ['/api/agent/actions','/api/agent/actions/11111111-1111-4111-8111-111111111111']){
